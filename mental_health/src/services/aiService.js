@@ -1,7 +1,7 @@
 // src/services/aiService.js
 import { fallbackMessages } from './fallbackMessages'
 
-const API_KEY = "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" // Replace with your Groq API Key
+const API_KEY = import.meta.env.VITE_GROQ_API_KEY// Replace with your Groq API Key
 
 export async function getAiMessage(prompt, useOnline = true) {
   if (!useOnline) {
