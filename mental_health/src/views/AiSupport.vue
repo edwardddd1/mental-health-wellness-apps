@@ -20,46 +20,52 @@
           placeholder="Type your message..."
           @keyup.enter="sendMessage"
         ></textarea>
-        <button @click="sendMessage">Send</button>
+        <button @click="sendMessage" :disabled="loading">
+          {{ loading ? "Thinking..." : "Send" }}
+        </button>
       </div>
     </div>
+
+    <p class="text-xs text-gray-500 mt-4">
+      ⚠️ This is not medical advice. For serious concerns, please consult a professional.
+    </p>
   </section>
 </template>
 
 <script setup>
 import { ref } from 'vue'
+import { getAiMessage } from '../services/aiService'
 
 const messages = ref([
   { sender: 'bot', text: 'Hello! I’m your AI wellness companion. How are you feeling today?' }
 ])
 
 const userInput = ref('')
+const loading = ref(false)
 
-function sendMessage() {
+async function sendMessage() {
   if (!userInput.value.trim()) return
 
   // Add user message
   messages.value.push({ sender: 'user', text: userInput.value })
 
-  // Simulate bot reply (replace with API call later)
-  setTimeout(() => {
+  const inputCopy = userInput.value
+  userInput.value = ''
+  loading.value = true
+
+  try {
+    // Call your AI service
+    const reply = await getAiMessage(
+      `Give a supportive message for someone who says: ${inputCopy}`
+    )
+    messages.value.push({ sender: 'bot', text: reply })
+  } catch (error) {
     messages.value.push({
       sender: 'bot',
-      text: generateBotReply(userInput.value)
+      text: 'Sorry, something went wrong. Please try again.'
     })
-  }, 600)
-
-  userInput.value = ''
-}
-
-function generateBotReply(input) {
-  // Simple keyword-based responses for now
-  if (input.toLowerCase().includes('stress')) {
-    return 'I hear you. Try a deep breathing exercise: inhale 4s, hold 4s, exhale 4s, hold 4s.'
-  } else if (input.toLowerCase().includes('sad')) {
-    return 'I’m here for you. Remember, small steps like a walk or journaling can help.'
-  } else {
-    return 'Thank you for sharing. Would you like a wellness tip or a breathing exercise?'
+  } finally {
+    loading.value = false
   }
 }
 </script>
@@ -128,8 +134,12 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button:hover:not(:disabled) {
   background: #6dd5ed;
 }
 </style>
-
